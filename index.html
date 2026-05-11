@@ -1,0 +1,159 @@
+from Flask import Flask, render_template, request, redirect, session
+import sqlite3
+
+app = Flask(_name_)
+app.secret_key = "secret123"
+
+def connect():
+    return sqlite3.connect("tuition.db")
+
+@app.route('/')
+def home():
+    return render_template("login.html")
+
+@app.route('/login', methods=['POST'])
+def login():
+    user = request.form['username']
+    pwd = request.form['password']
+
+    if user == "admin" and pwd == "admin":
+        session['user'] = user
+        return redirect('/dashboard')
+    return "Invalid Login"
+
+@app.route('/dashboard')
+def dashboard():
+    con = connect()
+    cur = con.cursor()
+
+    cur.execute("select count(*) from students")
+    students = cur.fetchone()[0]
+
+    cur.execute("select count(*) from tutors")
+    tutors = cur.fetchone()[0]
+
+    cur.execute("select count(*) from fees where status='Paid'")
+    paid = cur.fetchone()[0]
+
+    con.close()
+    return render_template("dashboard.html", students=students, tutors=tutors, paid=paid)
+
+@app.route('/students', methods=['GET','POST'])
+def students():
+    con = connect()
+    cur = con.cursor()
+
+    if request.method == 'POST':
+        cur.execute("insert into students(name,class,phone) values(?,?,?)",
+                    (request.form['name'], request.form['class'], request.form['phone']))
+        con.commit()
+
+    cur.execute("select * from students")
+    data = cur.fetchall()
+    con.close()
+    return render_template("students.html", data=data)
+
+@app.route('/tutors', methods=['GET','POST'])
+def tutors():
+    con = connect()
+    cur = con.cursor()
+
+    if request.method == 'POST':
+        cur.execute("insert into tutors(name,subject,phone) values(?,?,?)",
+                    (request.form['name'], request.form['subject'], request.form['phone']))
+        con.commit()
+
+    cur.execute("select * from tutors")
+    data = cur.fetchall()
+    con.close()
+    return render_template("tutors.html", data=data)
+
+@app.route('/fees', methods=['GET','POST'])
+def fees():
+    con = connect()
+    cur = con.cursor()
+
+    if request.method == 'POST':
+        cur.execute("insert into fees(student,month,amount,status) values(?,?,?,?)",
+                    (request.form['student'], request.form['month'],
+                     request.form['amount'], request.form['status']))
+        con.commit()
+
+    cur.execute("select * from fees")
+    data = cur.fetchall()
+    con.close()
+    return render_template("fees.html", data=data)
+
+app.run(debug=True)
+[10:57 pm, 29/04/2026] Adrial✨: create table students(
+id integer primary key autoincrement,
+name text,
+class text,
+phone text
+);
+
+create table tutors(
+id integer primary key autoincrement,
+name text,
+subject text,
+phone text
+);
+
+create table fees(
+id integer primary key autoincrement,
+student text,
+month text,
+amount text,
+status text
+);
+<h2>Admin Login</h2>
+<form method="post" action="/login">
+<input name="username" placeholder="Username"><br><br>
+<input type="password" name="password" placeholder="Password"><br><br>
+<button type="submit">Login</button>
+</form>
+<h1>Dashboard</h1>
+<p>Total Students: {{students}}</p>
+<p>Total Tutors: {{tutors}}</p>
+<p>Fees Paid: {{paid}}</p>
+
+<a href="/students">Students</a><br>
+<a href="/tutors">Tutors</a><br>
+<a href="/fees">Fees</a>
+<h2>Students</h2>
+
+<form method="post">
+<input name="name" placeholder="Name">
+<input name="class" placeholder="Class">
+<input name="phone" placeholder="Phone">
+<button>Add</button>
+</form>
+
+{% for i in data %}
+<p>{{i}}</p>
+{% endfor %}
+<h2>Tutors</h2>
+
+<form method="post">
+<input name="name" placeholder="Name">
+<input name="subject" placeholder="Subject">
+<input name="phone" placeholder="Phone">
+<button>Add</button>
+</form>
+
+{% for i in data %}
+<p>{{i}}</p>
+{% endfor %}
+ <h2>Fees</h2>
+
+<form method="post">
+<input name="student" placeholder="Student Name">
+<input name="month" placeholder="Month">
+<input name="amount" placeholder="Amount">
+<input name="status" placeholder="Paid/Pending">
+<button>Add</button>
+</form>
+
+{% for i in data %}
+<p>{{i}}</p>
+{% endfor %}
